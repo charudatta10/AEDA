@@ -1,0 +1,17 @@
+# Divider
+V supply vin 0 5
+R top vin out 1000
+R bottom out 0 1000
+place supply 10 10
+place top 10 20
+place bottom 24 20
+track vin 10 10 10 20
+track out 14 20 24 20
+track 0 14 10 28 10
+track 0 28 10 28 20
+layer M1 2 3
+rect M1 vin 0 0 8 3
+rect M1 out 11 0 4 12
+rect M1 vin 0 2 3 10
+lut sum a b 6
+lut carry a b 8

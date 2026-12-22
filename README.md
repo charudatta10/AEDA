@@ -1,5 +1,7 @@
 # AEDA
 
+[Documentation and tutorials](https://charudatta10.github.io/AEDA/) · [Sample report](https://charudatta10.github.io/AEDA/report.html) · [Windows release](https://github.com/charudatta10/AEDA/releases/tag/v0.2.0)
+
 One offline Rust executable for small electronic designs. Build with `cargo build --release` or run the example with `cargo run -- examples/demo.eda demo.html`. Open demo.html in a browser to inspect the drawings and results. Run `cargo test` for the command-line contract.
 
 ## Capture a design

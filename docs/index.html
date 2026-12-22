@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEDA documentation · v0.2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1100px;padding:0 5% 6rem;color:#182f40;background:#fafcfb;font:17px/1.65 system-ui,sans-serif}
+header,nav{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #ccdcd8}
+header strong{letter-spacing:.2em;font-size:22px}header a{margin-left:auto}
+nav{font-size:15px;margin:20px 0;gap:8px 20px}
+a{color:#006958;text-underline-offset:4px}a:hover{color:#a44312}
+main{max-width:790px;margin:auto}
+h1,h2{line-height:1.15;letter-spacing:-.04em}
+h1{font-size:clamp(36px,6vw,58px);margin:64px 0 16px}
+h2{border-top:1px solid #ccdcd8;padding-top:32px;margin-top:50px;font-size:32px}
+pre{background:#102937;color:#adf2dc;padding:20px;overflow:auto;border-radius:10px;font-size:15px}
+code{background:#e3efed;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+dt{font-weight:700}dd{margin:0 0 16px}
+.button{display:inline-block;padding:10px 16px;border-radius:6px;background:#006958;color:white;text-decoration:none;margin:4px 12px 4px 0}
+.button:hover{background:#104637;color:white}
+</style>
+<header><strong>AEDA</strong> v0.2.0 <a href="https://github.com/charudatta10/AEDA">GitHub ↗</a></header>
+<nav aria-label="Guide"><a href="#start">Quick start</a><a href="#pcb">Schematic &amp; PCB</a><a href="#ic">IC layout</a><a href="#mos">MOS simulation</a><a href="#logic">Verilog &amp; FPGA</a><a href="#exports">Exports</a><a href="#help">Troubleshooting</a></nav>
+<main>
+<h1>AEDA user guide</h1>
+<p>Build a voltage divider, check its PCB connections and simulate a half adder. AEDA runs locally from one executable. You can inspect the example report here before installing anything.</p>
+<a class="button" href="https://github.com/charudatta10/AEDA/releases/download/v0.2.0/aeda.exe">Download for Windows x64</a>
+<a href="report.html">View example report ↗</a>
+<h2 id="start">Run your first design</h2>
+<ol>
+<li>Double-click <code>aeda.exe</code>. Keep the terminal open while you use the browser editor.</li>
+<li>Choose <b>Board + IC</b> and click <b>Run checks</b>. Look for <code>out = 2.500000 V</code> in the report.</li>
+<li>Change the bottom resistor from 1000 to 2000 and run again. The output rises to 3.333333 V. Use <b>Save source</b> to keep your edits before closing the terminal.</li>
+</ol>
+<p>For PowerShell, save <a download href="demo.eda">demo.eda</a> next to the executable. Run these commands in that folder. The first writes an HTML report. The second creates a new directory containing all applicable exports.</p>
+<pre>.\aeda.exe demo.eda demo.html
+.\aeda.exe export demo.eda build</pre>
+<p>To build from source, install Rust and run <code>cargo test</code> followed by <code>cargo build --release</code> in the repository. The executable appears under <code>target/release</code>.</p>
+<h2 id="pcb">Schematic and PCB</h2>
+<p>Write one record per line in a plain text .eda file. Use spaces between fields and # for comments. Names are case sensitive and accept ASCII letters, digits and underscores. Matching node names connect pins. Node 0 is ground.</p>
+<pre>V supply vin 0 5
+R top vin out 1000
+R bottom out 0 1000</pre>
+<p>V sets a positive voltage relative to ground. R sets resistance in ohms. The two equal resistors split the 5 V supply in half. Append these records to lay out the circuit.</p>
+<pre>place supply 10 10
+place top 10 20
+place bottom 24 20
+track vin 10 10 10 20
+track out 14 20 24 20
+track 0 14 10 28 10
+track 0 28 10 28 20</pre>
+<p>Each placement gives the part ID and pin 1 coordinates in millimetres. Pin 2 sits 4 mm to the right. Tracks specify a net and two endpoints in x, y order. Use horizontal or vertical segments. Coordinates are integers from 0 to 10000.</p>
+<p>In the editor, choose <b>Place</b>, enter the part ID and click the grid. Choose <b>Track</b>, enter the net name and click two endpoints. Moving a part leaves existing tracks in place. Run checks after editing.</p>
+<h2 id="ic">IC layout</h2>
+<pre>layer M1 2 3
+rect M1 vin 0 0 8 3
+rect M1 out 11 0 4 12</pre>
+<p>M1 requires a minimum width of 2 and a gap of 3 between different nets. Each rectangle gives the layer, net, lower-left x and y, width and height. Change 11 to 10 to trigger a spacing violation. CIF export uses 10 nm per grid step. Start layer names with an uppercase letter and use up to four uppercase letters or digits. Verify the process mapping separately.</p>
+<h2 id="mos">MOS operating point</h2>
+<pre>V power dd 0 5
+R load dd y 1000
+M pull y dd 0 N 1 0.001</pre>
+<p>The NMOS pulls y down to about 1.127 V. After the device ID, specify drain, gate, source, N or P, positive threshold magnitude in volts and β in A/V². Connect each gate to a defined DC potential.</p>
+<p>The square-law model covers DC triode and saturation operation with 1 pS leakage. It excludes reverse operation, body effect and transient response. Keep simulation-only MOS devices separate from PCB exports.</p>
+<h2 id="logic">Verilog and FPGA</h2>
+<p>Save this single module as <code>add.v</code> in the same directory as the executable.</p>
+<pre>module add(input a, input b, output sum, output carry);
+assign sum = a ^ b;
+assign carry = a &amp; b;
+endmodule</pre>
+<pre>.\aeda.exe export add.v logic
+.\aeda.exe sim logic\fabric.bin 3</pre>
+<p>Input mask 3 sets both inputs high. The simulator prints 1 because carry occupies bit 0 and sum occupies bit 1. Check <code>pins.txt</code> for the mapping. The equivalent .eda records are below.</p>
+<pre>lut sum a b 6
+lut carry a b 8</pre>
+<p>The last field is a hexadecimal truth table. The first input selects the least significant address bit. Each assignment uses one to four distinct scalar signals. Use continuous assignments, parentheses and <code>~ &amp; ^ |</code>. Clocks, vectors and procedural blocks are unsupported.</p>
+<p>AEDA16 accepts eight inputs and sixteen LUT4 cells. Load all 96 bytes of <code>fabric.bin</code> into the supplied <code>fabric.v</code> in file order, least significant bit first, on rising clock edges with load high. Set load low to evaluate. Physical hardware must already implement this soft FPGA.</p>
+<h2 id="exports">Export files</h2>
+<p>Choose a filename in the editor and click <b>Export</b>, or use the CLI for a complete directory. Resolve rule violations before exporting.</p>
+<dl>
+<dt>PCB</dt><dd>front.gbr contains copper, profile.gbr contains the outline, holes.drl contains metric drills and placement.csv lists parts. Tracks are 0.25 mm wide, pads are 1.4 mm and holes are 0.8 mm. The outline adds 3 mm on each side.</dd>
+<dt>IC</dt><dd>layout.cif contains the mask polygons.</dd>
+<dt>Logic</dt><dd>mapped.eda contains the synthesized LUTs. pins.txt, fabric.v and fabric.bin describe the signal mapping, programmable fabric and configuration.</dd>
+</dl>
+<p><b>Before fabrication</b> review footprints, polarity, copper clearance, plating and orientation. PCB checks use track centerlines. The prototype omits solder mask and silkscreen. IC checks cover width and spacing only.</p>
+<h2 id="help">Troubleshooting</h2>
+<dl>
+<dt>Browser did not open</dt><dd>Run <code>.\aeda.exe gui</code> and open the printed loopback URL. The port can change each time.</dd>
+<dt>Floating node</dt><dd>Check spelling and provide a DC path to a fixed voltage or ground.</dd>
+<dt>Open or short</dt><dd>Trace disconnected pins on the named net. Check crossings and pad contacts between different nets on the single copper layer.</dd>
+<dt>Export directory exists</dt><dd>Choose a fresh output directory. Report mode can replace an existing HTML file.</dd>
+<dt>Command exit codes</dt><dd>0 indicates success. Report mode returns 1 for rule violations. Invalid input, failed exports and file errors return 2.</dd>
+</dl>
+<a href="#start">Back to quick start ↑</a>
+</main></html>
