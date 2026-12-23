@@ -2,6 +2,10 @@ module aeda16(input clk, input load, input serial_in, input [7:0] pins, output [
   reg [767:0] config_bits;
   always @(posedge clk)
     if (load) config_bits <= {serial_in,config_bits[767:1]};
+  aeda16_logic logic_cells(config_bits, pins, cells);
+endmodule
+
+module aeda16_logic(input [767:0] config_bits, input [7:0] pins, output [15:0] cells);
   genvar i;
   generate for (i=0; i<16; i=i+1) begin: lut
     wire [47:0] cfg = config_bits[48*i +: 48];

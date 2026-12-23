@@ -29,6 +29,7 @@ fn request(stream: &TcpStream, host: &str) -> Res<(&'static str, Vec<u8>)> {
             "text/html",
             include_str!("editor.html")
                 .replace("DEMO_SOURCE", include_str!("../examples/demo.eda"))
+                .replace("MUX_SOURCE", include_str!("../examples/asic_world_mux.v"))
                 .into_bytes(),
         ));
     }

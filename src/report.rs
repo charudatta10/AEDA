@@ -83,6 +83,8 @@ pub fn run() -> Res<bool> {
     let (input, output, export) = match args.as_slice() {
         [] => return gui::serve(true),
         [a] if eq(a, "gui") => return gui::serve(false),
+        [a, rest @ ..] if eq(a, "rtl") => return rtl::run(rest),
+        [a, rest @ ..] if eq(a, "pr") => return rtl::reconfigure(rest),
         [a, b, c] if eq(a, "sim") => {
             let pins = c
                 .to_string_lossy()
@@ -95,7 +97,7 @@ pub fn run() -> Res<bool> {
         [a, b] => (a, b, false),
         _ => {
             return Err(
-                "Usage: aeda gui | INPUT OUTPUT.html | export INPUT DIR | sim FILE MASK".into(),
+                "Usage: aeda gui | INPUT OUTPUT.html | export INPUT DIR | sim FILE MASK | rtl sim TOP NEW_DIR SOURCE... | rtl synth SCRIPT.ys | pr export NEW_DIR | pr hex FABRIC.bin NEW_FILE.hex".into(),
             );
         }
     };

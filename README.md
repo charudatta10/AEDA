@@ -72,3 +72,95 @@ endmodule
 ```
 
 AEDA16 is a soft FPGA with eight input pins and sixteen cascaded LUT4 cells. Exports include mapped.eda, pins.txt, fabric.v and fabric.bin. Every cell is observable. Feed the 96 bytes in file order, least significant bit first, on rising clk edges with load high. Hold load low during evaluation. Each cell stores four one-byte selectors (0–7 inputs, 8 onward earlier cells) and a little-endian 16-bit truth word. Short LUTs repeat their truth table. Unused cells output zero. Run aeda sim fabric.bin 3 for decimal input mask 3. Output is a decimal mask with bit i corresponding to cell i. The bitstream configures the supplied fabric, which must already be implemented on any physical host.
+
+## Design IP examples
+
+### ASIC World 2:1 multiplexer
+
+Choose **2:1 mux** in the editor or export [the Verilog example](examples/asic_world_mux.v) from the command line. The circuit selects `d0` when `sel` is low and `d1` when `sel` is high. It maps to one LUT. [ASIC World gate-level mux example](https://www.asic-world.com/examples/verilog/mux_gates.html)
+
+```
+cargo run -- export examples/asic_world_mux.v mux-build
+cargo run -- sim mux-build/fabric.bin 5
+```
+
+Input mask 5 sets `d0=1`, `d1=0` and `sel=1`, so the simulator prints `0`. Input mask 6 selects a high `d1` and prints `1`.
+
+### ASIC World Verilog catalog
+
+The local files use scalar continuous assignments so they can be opened in the AEDA editor or exported with its CLI. To try the decoder, run `cargo run -- export examples/asic_world_decoder.v decoder-build`. Inspect `report.html` for the truth table and `pins.txt` for the bit mapping. Input mask 2 sets `a1=1` and `a0=0`, so only `y2` goes high.
+
+| ASIC World topic | How to run |
+| --- | --- |
+| [Decoder and encoders](https://www.asic-world.com/examples/verilog/decoder_encoder.html) | [2-to-4 decoder](examples/asic_world_decoder.v), [4-to-2 priority encoder](examples/asic_world_encoder.v) |
+| [Mux](https://www.asic-world.com/examples/verilog/mux.html) | [2:1 mux](examples/asic_world_mux.v) |
+| [Flip-flops and latches](https://www.asic-world.com/examples/verilog/flip_flop.html) | External Verilog simulator |
+| [Counters](https://www.asic-world.com/examples/verilog/counters.html) | External Verilog simulator |
+| [Memories](https://www.asic-world.com/examples/verilog/memories.html) | [RAM and ROM examples](examples/asic_world_memories.v) via the sequential RTL flow below |
+| [Parity and CRC](https://www.asic-world.com/examples/verilog/parity_crc.html) | [4-bit even parity](examples/asic_world_parity.v). Use an external Verilog simulator for the upstream CRC examples. |
+| [Switch primitives](https://www.asic-world.com/examples/verilog/switch.html) | Verilog simulator with switch primitive support |
+| [Gate primitives](https://www.asic-world.com/examples/verilog/gate.html) | [Basic gates](examples/asic_world_gates.v) expressed as continuous assignments |
+| [User-defined primitives](https://www.asic-world.com/examples/verilog/udp.html) | Verilog simulator with UDP support |
+| [PLI examples](https://www.asic-world.com/examples/verilog/pli.html) | Verilog simulator and compatible PLI build tools |
+| [Verilog UART model](https://www.asic-world.com/examples/verilog/uart.html) | External Verilog simulator |
+| [Verilog arbiter model](https://www.asic-world.com/examples/verilog/arbiter.html) | External Verilog simulator |
+
+### PicoRV32 RISC-V soft processor
+
+[The testbench](examples/picorv32_tb.v) connects the core's native memory interface to a tiny instruction ROM and checks that the processor stores 42 at address `0x100`. It uses Icarus Verilog for clocked RTL simulation. AEDA16 maps only combinational logic. Get `picorv32.v` from the upstream ISC-licensed project. [PicoRV32 RTL and documentation](https://github.com/YosysHQ/picorv32)
+
+With Git and Icarus Verilog installed, run the following commands from the AEDA repository root.
+
+```
+git clone https://github.com/YosysHQ/picorv32.git picorv32
+iverilog -g2012 -s picorv32_tb -o picorv32-sim picorv32/picorv32.v examples/picorv32_tb.v
+vvp picorv32-sim
+```
+
+Expected output is `PASS: PicoRV32 stored 42 at address 0x100`.
+
+## Sequential RTL simulation and synthesis
+
+Use `rtl sim` for clocked logic, memories, vectors and designs that span multiple Verilog or supported SystemVerilog modules. Put `iverilog` and `vvp` on PATH. Name the testbench as TOP and list its source files and dependencies. The testbench supplies clocks, reset, stimulus, checks and a stopping condition. The tools run from your current directory, so relative testbench data and waveform paths resolve there. The compiled image is kept in the new output directory. A compile or launch error exits 2, and a simulator failure exits 1. For features or flags beyond this workflow, use the applicable simulator directly. [Icarus Verilog command-line options](https://steveicarus.github.io/iverilog/usage/command_line_flags.html)
+
+Run the memory examples from the repository root. The testbench reads the combinational ROM, writes and reads all four addresses in the parameterized synchronous RAM, and tests that a simultaneous read and write to the same address returns the old word.
+
+```text
+cargo run -- rtl sim memories_tb memory-run examples/asic_world_memories.v examples/memories_tb.v
+cargo run -- rtl synth examples/memory_synth.ys
+```
+
+`rtl synth` runs the specified script with `yosys` on PATH, using your current directory for relative paths. The sample synthesizes the RAM and checks the resulting logic. Scripts can select a supported FPGA target, preserve supported memory primitives, or write a netlist. Place and route and hardware programming depend on the target toolchain. [Yosys command reference](https://yosyshq.readthedocs.io/projects/yosys/en/latest/cmd/index.html)
+
+## Partial reconfiguration
+
+### AEDA16 soft regions
+
+`pr export` supplies the existing AEDA16 RTL and an independently loadable `aeda16_region` wrapper. Each region accepts a complete 96-byte AEDA16 image while other regions and surrounding sequential logic keep running. The image configures 16 combinational LUTs. A region has eight input pins and sixteen observable cells. Compare the two `pins.txt` files before swapping images so the surrounding logic keeps the intended input and output mapping.
+
+1. Assert synchronous `reset` at startup. An inactive region drives zero.
+2. Pulse `start` to begin or restart staging. Send exactly 768 bits with `shift` high on rising clock edges, byte order first and least significant bit first within each byte. The active image continues evaluating during staging.
+3. After `ready` rises, pulse `commit` without `start` or `shift` to activate the staged image on that edge. An early commit has no effect. Keep consumers synchronous and allow the LUT network to settle after the commit edge.
+
+Run the two-region example with Icarus Verilog. It loads two identical muxes, replaces one with an inverted mux, and checks that the other region and a static counter keep running.
+
+```text
+cargo run -- export examples/asic_world_mux.v pr-mux
+cargo run -- export examples/asic_world_mux_inverted.v pr-inverted
+cargo run -- pr hex pr-mux/fabric.bin pr-mux.hex
+cargo run -- pr hex pr-inverted/fabric.bin pr-inverted.hex
+cargo run -- pr export pr-shell
+cargo run -- rtl sim reconfigure_tb pr-run pr-shell/fabric.v pr-shell/regions.v examples/reconfigure_tb.v
+```
+
+`pr hex` validates the AEDA16 image and creates a byte-per-line file for Verilog's `$readmemh`. Use validated images when driving the hardware interface.
+
+### Physical FPGA partial reconfiguration
+
+The [Arty A7-100 Vivado example](examples/vivado_dfx/README.md) starts from RTL and constraints. Its batch build generates a full image and two partial images for clocked up/down counters. Follow the JTAG procedure to swap either counter while the static heartbeat keeps running.
+
+For AMD devices that support Dynamic Function eXchange (DFX), use Vivado to define the reconfigurable partition and its fixed interface, constrain its Pblock, and route a baseline configuration. Lock and reuse that static implementation when routing the replacement. Then run the included Tcl script with both full routed checkpoints and the hierarchical partition instance. It verifies checkpoint compatibility and emits a full baseline bitstream plus baseline and replacement partial bitstreams for the selected partition. Use the device-specific programming and decoupling flow when switching configurations. [AMD Dynamic Function eXchange guide](https://docs.amd.com/r/2026.1-English/ug909-vivado-partial-reconfiguration/Introduction)
+
+```text
+vivado -mode batch -source examples/dfx_bitstreams.tcl -tclargs baseline.dcp update.dcp u_region dfx-output
+```

@@ -74,6 +74,49 @@ fn mos() {
     }
 }
 #[test]
+fn partial_reconfiguration_export() {
+    let mapped = good("pr", include_str!("../examples/asic_world_mux.v"));
+    let shell = mapped.join("shell");
+    let output = Command::new(BIN)
+        .args(["pr", "export"])
+        .arg(&shell)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    for (name, expected) in [
+        ("fabric.v", include_str!("../src/fabric.v")),
+        ("regions.v", include_str!("../src/regions.v")),
+    ] {
+        assert_eq!(fs::read_to_string(shell.join(name)).unwrap(), expected);
+    }
+
+    let binary = mapped.join("fabric.bin");
+    let hex = mapped.join("region.hex");
+    let convert = |file: &std::path::Path| {
+        Command::new(BIN)
+            .args(["pr", "hex"])
+            .arg(&binary)
+            .arg(file)
+            .output()
+            .unwrap()
+    };
+    let output = convert(&hex);
+    assert!(output.status.success(), "{output:?}");
+    let restored: Vec<_> = fs::read_to_string(&hex)
+        .unwrap()
+        .lines()
+        .map(|byte| u8::from_str_radix(byte, 16).unwrap())
+        .collect();
+    assert_eq!(restored, fs::read(&binary).unwrap());
+    assert_eq!(convert(&hex).status.code(), Some(2));
+
+    fs::write(&binary, [255; 96]).unwrap();
+    let invalid = mapped.join("invalid.hex");
+    assert_eq!(convert(&invalid).status.code(), Some(2));
+    assert!(!invalid.exists());
+}
+
+#[test]
 fn synthesis() {
     let p = good(
         "hdl",

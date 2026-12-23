@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#091422;color:#e6f2ff;font:14px system-ui}header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 18px;border-bottom:1px solid #294157}strong{font-size:21px;letter-spacing:4px;color:#81ded7;margin-right:18px}button,select,input{border:1px solid #385067;border-radius:6px;background:#162b40;color:inherit;padding:8px;cursor:pointer}button:hover{border-color:#81ded7}#run{background:#81ded7;color:#071524;font-weight:bold}main{display:grid;grid-template-columns:42% 58%;height:calc(100vh - 114px)}section{display:flex;flex-direction:column;min-height:0;border-right:1px solid #294157}textarea{resize:none;flex:1;min-height:160px;background:#101f31;border:0;padding:20px;color:#d3eeff;font:15px/1.6 Consolas,monospace}iframe{border:none;width:100%;height:100%}output{color:#ffcc80;white-space:pre-wrap;padding:12px 18px}canvas{width:100%;max-height:34vh;cursor:crosshair}input{width:100px}small{color:#a6bfd6}@media(max-width:800px){main{display:block}iframe,section{height:80vh}}
 </style>
 <header><strong>AEDA</strong><button id="open">Open</button><input type="file" hidden id="file"><button id="save">Save source</button><button id="run">Run checks</button><select id="format"></select><button id="download">Export</button></header>
-<nav><small>Examples</small><button id="board">Board + IC</button><button id="mos">MOS inverter</button><button id="hdl">Half adder</button><output id="status"></output></nav>
+<nav><small>Examples</small><button id="board">Board + IC</button><button id="mos">MOS inverter</button><button id="hdl">Half adder</button><button id="mux">2:1 mux</button><output id="status"></output></nav>
 <main><section><textarea id="src" spellcheck="false">DEMO_SOURCE</textarea>
 <details open><summary>PCB editor · 40 × 24 mm · click grid to edit</summary>
 <nav><select id="tool"><option>Place</option><option>Track</option></select><input id="name" value="top" aria-label="Part or net"><button id="undo">Undo</button><small id="hint">Part ID</small></nav>
@@ -50,5 +50,6 @@ $('save').onclick=()=>save(new Blob([src.value]),/\bmodule\b/.test(src.value)?'d
 $('run').onclick=run;$('download').onclick=()=>processFile($('format').value);
 $('board').onclick=()=>load(demo);$('mos').onclick=()=>load('V power dd 0 5\nR load dd y 1000\nM pull y dd 0 N 1 0.001');
 $('hdl').onclick=()=>load('module add(input a, input b, output sum, output carry);\nassign sum = a ^ b;\nassign carry = a & b;\nendmodule');
+$('mux').onclick=()=>load(`MUX_SOURCE`);
 draw();run()
 </script></html>

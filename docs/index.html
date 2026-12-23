@@ -22,7 +22,7 @@ dt{font-weight:700}dd{margin:0 0 16px}
 .button:hover{background:#104637;color:white}
 </style>
 <header><strong>AEDA</strong> v0.2.0 <a href="https://github.com/charudatta10/AEDA">GitHub ↗</a></header>
-<nav aria-label="Guide"><a href="#start">Quick start</a><a href="#pcb">Schematic &amp; PCB</a><a href="#ic">IC layout</a><a href="#mos">MOS simulation</a><a href="#logic">Verilog &amp; FPGA</a><a href="#exports">Exports</a><a href="#help">Troubleshooting</a></nav>
+<nav aria-label="Guide"><a href="#start">Quick start</a><a href="#pcb">Schematic &amp; PCB</a><a href="#ic">IC layout</a><a href="#mos">MOS simulation</a><a href="#logic">Verilog &amp; FPGA</a><a href="#ip">Design IP</a><a href="#exports">Exports</a><a href="#help">Troubleshooting</a></nav>
 <main>
 <h1>AEDA user guide</h1>
 <p>Build a voltage divider, check its PCB connections and simulate a half adder. AEDA runs locally from one executable. You can inspect the example report here before installing anything.</p>
@@ -77,6 +77,29 @@ endmodule</pre>
 lut carry a b 8</pre>
 <p>The last field is a hexadecimal truth table. The first input selects the least significant address bit. Each assignment uses one to four distinct scalar signals. Use continuous assignments, parentheses and <code>~ &amp; ^ |</code>. Clocks, vectors and procedural blocks are unsupported.</p>
 <p>AEDA16 accepts eight inputs and sixteen LUT4 cells. Load all 96 bytes of <code>fabric.bin</code> into the supplied <code>fabric.v</code> in file order, least significant bit first, on rising clock edges with load high. Set load low to evaluate. Physical hardware must already implement this soft FPGA.</p>
+<h2 id="ip">Design IP examples</h2>
+<dl>
+<dt>ASIC World 2:1 multiplexer</dt><dd>Open <b>2:1 mux</b> in the editor or use the example source. The circuit selects one of two data inputs and maps to one LUT. <a href="https://github.com/charudatta10/AEDA/blob/main/examples/asic_world_mux.v">AEDA example</a> · <a href="https://www.asic-world.com/examples/verilog/mux_gates.html">ASIC World tutorial</a></dd>
+<dt>PicoRV32 RISC-V soft processor</dt><dd>Run the clocked RTL with Icarus Verilog. The testbench supplies instructions through the native memory interface and checks for a store of 42 at address <code>0x100</code>. <a href="https://github.com/charudatta10/AEDA#picorv32-risc-v-soft-processor">Simulation instructions</a> · <a href="https://github.com/YosysHQ/picorv32">Upstream RTL</a></dd>
+</dl>
+<h3>ASIC World Verilog catalog</h3>
+<p>Open the local Verilog adaptations in the AEDA editor or export them from the CLI. Use the indicated simulator for the upstream examples that require features beyond scalar continuous assignments.</p>
+<dl>
+<dt><a href="https://www.asic-world.com/examples/verilog/decoder_encoder.html">Decoder and encoders</a></dt><dd><a href="https://github.com/charudatta10/AEDA/blob/main/examples/asic_world_decoder.v">2-to-4 decoder</a>, <a href="https://github.com/charudatta10/AEDA/blob/main/examples/asic_world_encoder.v">4-to-2 priority encoder</a></dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/mux.html">Mux</a></dt><dd><a href="https://github.com/charudatta10/AEDA/blob/main/examples/asic_world_mux.v">2:1 mux</a></dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/flip_flop.html">Flip-flops and latches</a></dt><dd>External Verilog simulator</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/counters.html">Counters</a></dt><dd>External Verilog simulator</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/memories.html">Memories</a></dt><dd>Run the RAM and ROM testbench with <code>aeda rtl sim</code>. <a href="https://github.com/charudatta10/AEDA#sequential-rtl-simulation-and-synthesis">Sequential RTL instructions</a></dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/parity_crc.html">Parity and CRC</a></dt><dd><a href="https://github.com/charudatta10/AEDA/blob/main/examples/asic_world_parity.v">4-bit even parity</a>. Use an external Verilog simulator for the upstream CRC examples.</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/switch.html">Switch primitives</a></dt><dd>Verilog simulator with switch primitive support</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/gate.html">Gate primitives</a></dt><dd><a href="https://github.com/charudatta10/AEDA/blob/main/examples/asic_world_gates.v">Basic gates</a> expressed as continuous assignments</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/udp.html">User-defined primitives</a></dt><dd>Verilog simulator with UDP support</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/pli.html">PLI examples</a></dt><dd>Verilog simulator and compatible PLI build tools</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/uart.html">Verilog UART model</a></dt><dd>External Verilog simulator</dd>
+<dt><a href="https://www.asic-world.com/examples/verilog/arbiter.html">Verilog arbiter model</a></dt><dd>External Verilog simulator</dd>
+</dl>
+<p>Use <code>aeda rtl sim</code> for clocked Verilog and supported SystemVerilog, and <code>aeda rtl synth</code> for Yosys synthesis scripts. <a href="https://github.com/charudatta10/AEDA#sequential-rtl-simulation-and-synthesis">Simulation and synthesis commands</a></p>
+<p>Use <code>aeda pr export</code> to build an AEDA16 design with independently loadable soft regions. The Arty A7-100 Vivado example builds full and partial bitstreams from RTL and shows how to swap two clocked counters while the static heartbeat keeps running. <a href="https://github.com/charudatta10/AEDA/tree/main/examples/vivado_dfx">Vivado DFX example</a> · <a href="https://github.com/charudatta10/AEDA#partial-reconfiguration">Soft-region example</a></p>
 <h2 id="exports">Export files</h2>
 <p>Choose a filename in the editor and click <b>Export</b>, or use the CLI for a complete directory. Resolve rule violations before exporting.</p>
 <dl>

@@ -1,0 +1,4 @@
+read_verilog -sv examples/asic_world_memories.v
+synth -top example_ram -noabc
+check -assert
+stat

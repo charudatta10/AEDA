@@ -8,6 +8,7 @@ type Res<T> = Result<T, String>;
 mod fab;
 mod fpga;
 mod gui;
+mod rtl;
 type Files = Map<&'static str, Vec<u8>>;
 struct Mos {
     drain: String,
