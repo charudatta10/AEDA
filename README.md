@@ -2,7 +2,36 @@
 
 [Documentation and tutorials](https://charudatta10.github.io/AEDA/) · [Sample report](https://charudatta10.github.io/AEDA/report.html) · [Windows release](https://github.com/charudatta10/AEDA/releases/tag/v0.2.0)
 
-One offline Rust executable for small electronic designs. Build with `cargo build --release` or run the example with `cargo run -- examples/demo.eda demo.html`. Open demo.html in a browser to inspect the drawings and results. Run `cargo test` for the command-line contract.
+AEDA is an offline Rust toolkit for small electronic designs. Use it to solve DC circuits, check board connections and layout rules, or map combinational Verilog to a soft FPGA.
+
+## Run the example
+
+With Rust and Cargo installed, run these commands from the repository root.
+
+```sh
+cargo run -- examples/demo.eda demo.html
+cargo test
+cargo build --release
+```
+
+Open `demo.html` in a browser to inspect the drawings and computed results. The [sample report](https://charudatta10.github.io/AEDA/report.html) lets you explore the output before building. The [tests](tests/) cover the command-line interface.
+
+## How a design becomes a report
+
+```mermaid
+flowchart LR
+  E[EDA records] --> D[Design model]
+  D --> C[DC solver]
+  D --> L[Board and layout checks]
+  D --> T[LUT evaluation]
+  C --> H[HTML report]
+  L --> H
+  T --> H
+  V[Verilog subset] --> M[LUT mapping]
+  M --> F[AEDA16 configuration]
+```
+
+**Check the DC solver.** Save the three records in the first example below as `divider.eda` and run `cargo run -- divider.eda divider.html`. Two equal 1 kΩ resistors divide the 5 V supply in half, so the expected voltage at `out` is **2.500000 V**. This gives you a reference value to compare with the report.
 
 ## Capture a design
 
