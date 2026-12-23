@@ -16,6 +16,8 @@ cargo build --release
 
 Open `demo.html` in a browser to inspect the drawings and computed results. The [sample report](https://charudatta10.github.io/AEDA/report.html) lets you explore the output before building. The [tests](tests/) cover the command-line interface.
 
+For an optional browser test, install Chrome and run `uv run --no-project --with playwright==1.66.1 python tests/browser.py` after a release build. Set `AEDA_BIN` to override the executable path for a custom target. The Rust executable itself has no external crate dependencies.
+
 ## How a design becomes a report
 
 ```mermaid
